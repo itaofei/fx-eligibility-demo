@@ -9,6 +9,7 @@ public class FxEligibilityRequest {
   private String clientId;
   private Direction direction;
   private CurrencyPair currencyPair;
+  private TransactionType transactionType;
   private BigDecimal amount;
 
 }

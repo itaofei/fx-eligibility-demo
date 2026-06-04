@@ -1,7 +1,11 @@
 package com.bank.dk.fx;
 
-import com.bank.dk.fx.eligibility.api.model.CurrencyPair;
-import com.bank.dk.fx.eligibility.store.FxCurrencyPairManager;
+import com.bank.dk.fx.eligibility.api.FxEligibilityService;
+import com.bank.dk.fx.eligibility.api.FxInstructionService;
+import com.bank.dk.fx.eligibility.api.model.FxEligibilityDecision;
+import com.bank.dk.fx.eligibility.api.model.FxEligibilityRequest;
+import com.bank.dk.fx.eligibility.api.model.FxInstruction;
+import com.bank.dk.fx.eligibility.api.model.TransactionType;
 import org.springframework.shell.standard.ShellCommandGroup;
 import org.springframework.shell.standard.ShellComponent;
 import org.springframework.shell.standard.ShellMethod;
@@ -11,22 +15,34 @@ import org.springframework.shell.standard.ShellOption;
 @ShellCommandGroup("Fx eligibility test commands")
 public class FxEligibilityTestCommands {
 
-  private FxCurrencyPairManager currencyPairManager;
+  private FxInstructionService instructionService;
 
-  public FxEligibilityTestCommands(FxCurrencyPairManager currencyPairManager) {
-    this.currencyPairManager = currencyPairManager;
+  private FxEligibilityService eligibilityService;
+
+  public FxEligibilityTestCommands(FxInstructionService instructionService,
+      FxEligibilityService eligibilityService) {
+    this.instructionService = instructionService;
+    this.eligibilityService = eligibilityService;
   }
 
   @ShellMethod(key = "trade", value = "Send a test trade command")
-  public String trade(
-      @ShellOption(value = "--client-id", help = "Client id") String clientId,
-      @ShellOption(value = "--source-currency", help = "Source currency") String sourceCurrency,
-      @ShellOption(value = "--destination-currency", help = "Destination currency") String destinationCurrency) {
+  public FxEligibilityDecision trade(
+      @ShellOption(value = "--cid", help = "Client id") String cid,
+      @ShellOption(value = "--tt", help = "Transaction type") String tt,
+      @ShellOption(value = "--src", help = "Source currency") String src,
+      @ShellOption(value = "--dst", help = "Destination currency") String dst) {
 
-    CurrencyPair currencyPair = currencyPairManager.getCurrencyPair(sourceCurrency, destinationCurrency);
+    FxInstruction instruction = instructionService.getInstruction(src, dst);
 
-    return "Trade accepted: clientId=" + clientId + ", currencyPair=" + currencyPair;
+    FxEligibilityRequest req = new FxEligibilityRequest();
+    req.setClientId(cid);
+    req.setTransactionType(TransactionType.valueOf(tt.toUpperCase()));
+    req.setCurrencyPair(instruction.currencyPair());
+    req.setDirection(instruction.direction());
+
+    FxEligibilityDecision decision = eligibilityService.evaludate(req);
+
+    return decision;
   }
-
 
 }
